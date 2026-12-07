@@ -29,3 +29,29 @@ def get_first_paragraph_from_html(html: str) -> str:
     if first_p:
         return first_p.text
     return ""
+
+def get_urls_from_html(html, base_url):
+    soup = BeautifulSoup(html, 'html.parser')
+    a_tags = soup.find_all("a")
+    links = []
+    for a_tag in a_tags:
+        link = a_tag.get("href")
+        if link:
+            if link[0] == "/":
+                links.append(f"{base_url}{link}")
+            else:
+                links.append(link)
+    return links
+
+def get_images_from_html(html, base_url):
+    soup = BeautifulSoup(html, 'html.parser')
+    img_tags = soup.find_all("img")
+    images = []
+    for img_tag in img_tags:
+        img = img_tag.get("src")
+        if img:
+            if img[0] == "/":
+                images.append(f"{base_url}{img}")
+            else:
+                images.append(img)
+    return images
