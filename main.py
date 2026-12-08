@@ -1,6 +1,12 @@
-def main():
-    print("Hello from web-crawler!")
+import sys
 
+if len(sys.argv) < 2:
+    print("no website provided")
+    sys.exit(1)
+elif len(sys.argv) > 2:
+    print("too many arguments provided")
+    sys.exit(1)
 
-if __name__ == "__main__":
-    main()
+BASE_URL = sys.argv[1]
+print(f"starting crawl of: {BASE_URL}")
+
