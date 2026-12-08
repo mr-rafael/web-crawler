@@ -3,7 +3,7 @@ from crawl import *
 from pathlib import Path
 
 
-class TestCrawl(unittest.TestCase):
+class NormalizeTests(unittest.TestCase):
 
     def test_normalize_url_https_end_slash(self):
         input_url = "https://www.boot.dev/blog/path/"
@@ -34,6 +34,8 @@ class TestCrawl(unittest.TestCase):
         actual = normalize_url(input_url)
         expected = ""
         self.assertEqual(actual, expected)
+
+class GetTests(unittest.TestCase):
 
     def test_get_header_from_html_h1(self):
         input_html = "<html><body><h1>I'm an h1</h1><main><p>paragraph 1</p><p>paragraph 2</p></main></body></html>"
@@ -111,6 +113,60 @@ class TestCrawl(unittest.TestCase):
         input_body = '<html><body><img src="/logo.png" alt="Logo"><main><img src="https://cloudfront.com/logo.png"></main></body></html>'
         actual = get_images_from_html(input_body, input_url)
         expected = ["https://crawler-test.com/logo.png", "https://cloudfront.com/logo.png"]
+        self.assertEqual(actual, expected)
+
+class ExtractTests(unittest.TestCase):
+    def test_extract_page_data_basic(self):
+        input_url = "https://crawler-test.com"
+        input_body = """<html><body>
+            <h1>Test Title</h1>
+            <p>This is the first paragraph.</p>
+            <a href="/link1">Link 1</a>
+            <img src="/image1.jpg" alt="Image 1">
+        </body></html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            "url": "https://crawler-test.com",
+            "heading": "Test Title",
+            "first_paragraph": "This is the first paragraph.",
+            "outgoing_links": ["https://crawler-test.com/link1"],
+            "image_urls": ["https://crawler-test.com/image1.jpg"],
+        }
+        self.assertEqual(actual, expected)
+    
+    def test_extract_page_data_empty_data(self):
+        input_url = "https://crawler-test.com"
+        input_body = """<html><body>
+            <h3>Test Title</h3>
+        </body></html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            "url": "https://crawler-test.com",
+            "heading": "",
+            "first_paragraph": "",
+            "outgoing_links": [],
+            "image_urls": [],
+        }
+        self.assertEqual(actual, expected)
+    
+    def test_extract_page_multiple_links_and_images(self):
+        input_url = "https://crawler-test.com"
+        input_body = """<html><body>
+            <h1>Test Title</h1>
+            <p>This is the first paragraph.</p>
+            <a href="/link1">Link 1</a>
+            <img src="/image1.jpg" alt="Image 1">
+            <a href="https://otherpage.org/link2">Link 2</a>
+            <img src="https://cloudfront.com/image2.jpg" alt="Image 2">
+        </body></html>"""
+        actual = extract_page_data(input_body, input_url)
+        expected = {
+            "url": "https://crawler-test.com",
+            "heading": "Test Title",
+            "first_paragraph": "This is the first paragraph.",
+            "outgoing_links": ["https://crawler-test.com/link1", "https://otherpage.org/link2"],
+            "image_urls": ["https://crawler-test.com/image1.jpg", "https://cloudfront.com/image2.jpg"],
+        }
         self.assertEqual(actual, expected)
 
 if __name__ == "__main__":

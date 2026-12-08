@@ -55,3 +55,12 @@ def get_images_from_html(html, base_url):
             else:
                 images.append(img)
     return images
+
+def extract_page_data(html: str, page_url: str):
+    return{
+        "url": page_url,
+        "heading": get_heading_from_html(html),
+        "first_paragraph": get_first_paragraph_from_html(html),
+        "outgoing_links": get_urls_from_html(html, page_url),
+        "image_urls": get_images_from_html(html, page_url)
+    }
