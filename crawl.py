@@ -5,7 +5,19 @@ def normalize_url(url):
     url_parts = urlsplit(url)
     trimmed_path = url_parts.path.rstrip("/")
     if bool(url_parts.scheme):
-        return f"{url_parts.hostname}{trimmed_path}"
+        return f"{url_parts.scheme}://{url_parts.netloc}{url_parts.path}"
+    return ""
+
+def get_domain(url: str) -> str:
+    url_parts = urlsplit(url)
+    if bool(url_parts.hostname):
+        return url_parts.hostname
+    return ""
+
+def get_root_url(url: str) -> str:
+    url_parts = urlsplit(url)
+    if bool(url_parts.hostname):
+        return f"{url_parts.scheme}://{url_parts.netloc}"
     return ""
 
 def get_heading_from_html(html: str) -> str:
@@ -38,9 +50,11 @@ def get_urls_from_html(html, base_url):
         link = a_tag.get("href")
         if link:
             if link[0] == "/":
-                links.append(f"{base_url}{link}")
-            else:
+                links.append(f"{get_root_url(base_url)}{link}")
+            elif "http" in link:
                 links.append(link)
+            else:
+                links.append(f"base_url/{link}")
     return links
 
 def get_images_from_html(html, base_url):

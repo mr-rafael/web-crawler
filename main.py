@@ -1,6 +1,7 @@
 import sys
 import re
 import requests
+from crawl import get_domain, normalize_url, extract_page_data
 
 URL_REGEX = re.compile(
     r"^https?://"  # http:// or https://
@@ -23,9 +24,32 @@ def get_html(url):
 
     if response.status_code >= 400:
         raise Exception(f"there was an error fetching '{url}'. error code: {response.status_code}")
-    if response.headers["content-type"] != "text/html":
+    if not "text/html" in response.headers["content-type"]:
         raise Exception(f"error fetching '{url}'. expected content-type 'text/html', but got '{response.headers["content-type"]}'")
     return response.content
+
+def crawl_page(base_url, current_url=None, page_data=None):
+    current_url_normalized = normalize_url(current_url)
+    print(f"Crawling on page: {current_url_normalized}")
+
+    if get_domain(base_url) != get_domain(current_url):
+        print(f"Reached a link to an external website {current_url}. Returning.")
+        return
+    if current_url_normalized in page_data:
+        print(f"URL {current_url} has already been checked. Returning.")
+        return
+    
+    current_url_data = extract_page_data(get_html(current_url_normalized), base_url)
+    print(f"Got {len(current_url_data["outgoing_links"])} links.")
+    page_data[current_url_normalized] = current_url_data
+    for url in current_url_data["outgoing_links"]:
+        crawl_page(base_url, url, page_data)
+
+def print_scraped_data(scraped_data):
+    print(f"\n----------------| Finished Scraping! |----------------\n")
+    print(f"\nGot {len(scraped_data)} URLs:\n")
+    for url in scraped_data:
+        print(f"\t[{url}]")
 
 def main() -> None:
     if len(sys.argv) < 2:
@@ -37,7 +61,9 @@ def main() -> None:
 
     BASE_URL = sys.argv[1]
     print(f"starting crawl of: {BASE_URL}")
-    print(get_html(BASE_URL))
+    page_data_dictionary = {}
+    crawl_page(BASE_URL, BASE_URL, page_data_dictionary)
+    print_scraped_data(page_data_dictionary)
 
 if __name__ == "__main__":
     main()
