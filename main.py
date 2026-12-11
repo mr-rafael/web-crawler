@@ -1,7 +1,9 @@
 import sys
 import re
 import requests
+import asyncio
 from crawl import get_domain, normalize_url, extract_page_data
+from async_crawler import crawl_site_async
 
 URL_REGEX = re.compile(
     r"^https?://"  # http:// or https://
@@ -51,19 +53,19 @@ def print_scraped_data(scraped_data):
     for url in scraped_data:
         print(f"\t[{url}]")
 
-def main() -> None:
-    if len(sys.argv) < 2:
-        print("no website provided")
+async def main() -> None:
+    if len(sys.argv) < 3:
+        print("not enough arguments provided")
         sys.exit(1)
-    elif len(sys.argv) > 2:
+    elif len(sys.argv) > 3:
         print("too many arguments provided")
         sys.exit(1)
 
     BASE_URL = sys.argv[1]
+    MAX_CONCURRENCY = sys.argv[2]
     print(f"starting crawl of: {BASE_URL}")
-    page_data_dictionary = {}
-    crawl_page(BASE_URL, BASE_URL, page_data_dictionary)
-    print_scraped_data(page_data_dictionary)
+    finished_crawler = await crawl_site_async(BASE_URL, MAX_CONCURRENCY)
+    print_scraped_data(finished_crawler.page_data)
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
