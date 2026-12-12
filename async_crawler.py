@@ -18,15 +18,18 @@ def url_is_valid(url):
     return URL_REGEX.match(url)
 
 class AsyncCrawler:
-    def __init__(self, url, max_concurrency):
+    def __init__(self, url, max_concurrency, max_pages):
         print(f"Initializing crawler instance with url: {url} and max concurrency {max_concurrency}")
         self.base_url = url
         self.base_domain = get_domain(url)
         self.page_data = {}
         self.visited = []
+        self.all_tasks = []
         self.lock = asyncio.Lock()
         self.max_concurrency = max_concurrency
         self.semaphore = asyncio.Semaphore(int(self.max_concurrency))
+        self.max_pages = int(max_pages)
+        self.should_stop = False
         self.session = None
 
     async def __aenter__(self):
@@ -38,9 +41,15 @@ class AsyncCrawler:
 
     async def add_page_visit(self, normalized_url):
         async with self.lock:
+            if self.should_stop:
+                return True
             if normalized_url in self.visited:
                 return True
             self.visited.append(normalized_url)
+            if len(self.visited) > self.max_pages:
+                self.should_stop = True
+                print("\n\n-----| Reached Crawled Page Limit | -----\n\n")
+                return True
             return False
         return URL_REGEX.match(url)
         
@@ -56,6 +65,8 @@ class AsyncCrawler:
             return await response.text()
     
     async def crawl_page(self, base_url, current_url=None):
+        if self.should_stop:
+            return
         current_url_normalized = normalize_url(current_url)
         print(f"Crawling on page: {current_url_normalized}")
 
@@ -78,12 +89,14 @@ class AsyncCrawler:
 
         async with asyncio.TaskGroup() as tg:
             for url in current_url_data["outgoing_links"]:
-                tg.create_task(self.crawl_page(base_url, url))
+                new_task = tg.create_task(self.crawl_page(base_url, url))
+                self.all_tasks.append(new_task)
+                new_task.add_done_callback(self.all_tasks.remove)
 
     async def crawl(self, base_url):
         return await self.crawl_page(self, base_url, base_url, self.page_data)
 
-async def crawl_site_async(url, max_concurrency):
-    async with AsyncCrawler(url, max_concurrency) as crawler:
+async def crawl_site_async(url, max_concurrency, max_pages):
+    async with AsyncCrawler(url, max_concurrency, max_pages) as crawler:
         await crawler.crawl_page(url, url)
     return crawler
